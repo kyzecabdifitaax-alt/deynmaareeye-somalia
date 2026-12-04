@@ -1,41 +1,116 @@
+
+"use client";
+
+import { useState } from "react";
+import { supabase } from "../lib/supabase";
+
 export default function Home() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setMessage("");
+
+    const { data, error } =
+      await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+    if (error) {
+      setMessage("Email ama password waa khalad.");
+      setLoading(false);
+      return;
+    }
+
+    const { data: profile, error: profileError } =
+      await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", data.user.id)
+        .single();
+
+    if (profileError || profile?.role !== "super_admin") {
+      await supabase.auth.signOut();
+      setMessage("Akoontigan ma laha Super Admin access.");
+      setLoading(false);
+      return;
+    }
+
+    setMessage("Super Admin login waa guulaystay!");
+    setLoading(false);
+  }
+
   return (
     <main style={{
       minHeight: "100vh",
-      padding: "30px 16px",
-      background: "#f4f7fb"
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      background: "#f1f5f9",
+      padding: "20px"
     }}>
-      <div style={{
-        maxWidth: "900px",
-        margin: "0 auto"
+      <form onSubmit={handleLogin} style={{
+        background: "white",
+        padding: "30px",
+        borderRadius: "16px",
+        width: "100%",
+        maxWidth: "400px",
+        boxShadow: "0 4px 20px #0001"
       }}>
-        <h1 style={{ color: "#123b70" }}>
-          DeynMaareeye Somalia
-        </h1>
+        <h1>DeynMaareeye Somalia</h1>
+        <h2>Super Admin Login</h2>
 
-        <p>Ku soo dhowow nidaamka maaraynta deymaha.</p>
+        <label>Email</label>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          style={{
+            width: "100%",
+            padding: "12px",
+            margin: "8px 0 16px",
+            boxSizing: "border-box"
+          }}
+        />
 
-        <section style={{
-          background: "white",
-          padding: "24px",
-          borderRadius: "12px",
-          marginTop: "25px"
-        }}>
-          <h2>Dashboard</h2>
-          <p>Halkan waxaad ka maamuli doontaa ganacsiyada, macaamiisha iyo deymaha.</p>
-        </section>
+        <label>Password</label>
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          style={{
+            width: "100%",
+            padding: "12px",
+            margin: "8px 0 16px",
+            boxSizing: "border-box"
+          }}
+        />
 
-        <section style={{
-          background: "white",
-          padding: "24px",
-          borderRadius: "12px",
-          marginTop: "16px"
-        }}>
-          <h3>Maamulka</h3>
-          <p>Super Admin: Adiga</p>
-          <p>Luqadaha: Somali / English</p>
-        </section>
-      </div>
+        <button
+          type="submit"
+          disabled={loading}
+          style={{
+            width: "100%",
+            padding: "14px",
+            background: "#0f766e",
+            color: "white",
+            border: "none",
+            borderRadius: "8px"
+          }}
+        >
+          {loading ? "Sug..." : "Login"}
+        </button>
+
+        <p>{message}</p>
+      </form>
     </main>
   );
 }
+
